@@ -3,11 +3,11 @@ import numpy as np
 from pathlib import Path
 
 def data_validation(raw_data, start, end):
-    if not raw_data:
-        raise ValueError("No data received")
-
     if not isinstance(raw_data, list):
         raise ValueError("Raw data must be a list of candles")
+
+    if not raw_data:
+        raise ValueError("No data received")
 
     if any(not isinstance(row, (list, tuple)) or len(row) != 12 for row in raw_data):
         raise ValueError("Each row must contain exactly 12 values")
@@ -43,10 +43,23 @@ def data_validation(raw_data, start, end):
     if df[["open_time", "close_time"]].isna().any().any():
         raise ValueError("Found invalid timestamp")
 
-    numeric_columns = ["open", "high", "low", "close", "volume"]
-    df[numeric_columns] = df[numeric_columns].apply(
-        pd.to_numeric, errors="raise"
-    )
+    numeric_columns = [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+    ]
+
+    try:
+        df[numeric_columns] = df[numeric_columns].apply(
+            pd.to_numeric,
+            errors="raise",
+        )
+    except (TypeError, ValueError) as error:
+        raise ValueError(
+            "OHLCV must be numeric"
+        ) from error
 
     if df["open_time"].duplicated().any():
         raise ValueError("Found duplicate open_time")
