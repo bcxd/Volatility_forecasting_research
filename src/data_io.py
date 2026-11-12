@@ -43,40 +43,72 @@ def save_raw_data(
             raise FileExistsError(
                 f"Snapshot file already exists: {candidate_path}"
             )
-    with path.open("x", encoding="utf-8") as file:
-        json.dump(raw_data, file, indent=2)
+    raw_created = False
+    metadata_created = False
 
-    checksum = hashlib.sha256(
-        path.read_bytes()
-    ).hexdigest()
+    try:
+        with path.open(
+            "x",
+            encoding="utf-8",
+        ) as file:
+            raw_created = True
+            json.dump(
+                raw_data,
+                file,
+                indent=2,
+            )
 
-    if retrieved_at is None:
-        retrieved_at = datetime.now(timezone.utc)
+        checksum = hashlib.sha256(
+            path.read_bytes()
+        ).hexdigest()
 
-    retrieved_at_utc = (
-        retrieved_at.astimezone(timezone.utc)
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z")
-    )
-    metadata = {
-        "symbol": symbol,
-        "interval": interval,
-        "requested_start": start,
-        "requested_end_exclusive": end,
-        "row_count": len(raw_data),
-        "data_filename": path.name,
-        "sha256": checksum,
-        "api_endpoint": endpoint,
-        "retrieved_at_utc": retrieved_at_utc,
-        "first_candle_open_utc": _milliseconds_to_utc_iso(
-            raw_data[0][0]
-        ),
-        "last_candle_open_utc": _milliseconds_to_utc_iso(
-            raw_data[-1][0]
-        ),
-    }
-    with metadata_path.open("x", encoding="utf-8") as file:
-        json.dump(metadata, file, indent=2)
+        if retrieved_at is None:
+            retrieved_at = datetime.now(timezone.utc)
+
+        retrieved_at_utc = (
+            retrieved_at.astimezone(timezone.utc)
+            .isoformat(timespec="seconds")
+            .replace("+00:00", "Z")
+        )
+        metadata = {
+            "symbol": symbol,
+            "interval": interval,
+            "requested_start": start,
+            "requested_end_exclusive": end,
+            "row_count": len(raw_data),
+            "data_filename": path.name,
+            "sha256": checksum,
+            "api_endpoint": endpoint,
+            "retrieved_at_utc": retrieved_at_utc,
+            "first_candle_open_utc": _milliseconds_to_utc_iso(
+                raw_data[0][0]
+            ),
+            "last_candle_open_utc": _milliseconds_to_utc_iso(
+                raw_data[-1][0]
+            ),
+        }
+        with metadata_path.open(
+            "x",
+            encoding="utf-8",
+        ) as file:
+            metadata_created = True
+            json.dump(
+                metadata,
+                file,
+                indent=2,
+            )
+    except Exception:
+        if metadata_created:
+            metadata_path.unlink(
+                missing_ok=True
+            )
+
+        if raw_created:
+            path.unlink(
+                missing_ok=True
+            )
+
+        raise
 
     return path
 

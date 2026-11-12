@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+import src.data_io as data_io_module
 from src.data_io import (
     load_raw_snapshot,
     save_raw_data,
@@ -122,6 +123,108 @@ def test_save_raw_data_writes_metadata_file(tmp_path):
         metadata["last_candle_open_utc"]
         == "2024-01-02T00:00:00Z"
     )
+
+
+def test_save_raw_data_cleans_up_when_metadata_write_fails(
+    tmp_path,
+    monkeypatch,
+):
+    raw_data = [
+        [1704067200000, "100.0"],
+        [1704153600000, "110.0"],
+    ]
+
+    data_path = (
+        tmp_path
+        / "btcusdt_1d_2019-01-01_2026-01-01.json"
+    )
+    metadata_path = data_path.with_suffix(
+        ".metadata.json"
+    )
+
+    real_json_dump = data_io_module.json.dump
+    dump_call_count = 0
+
+    def fail_on_metadata_dump(*args, **kwargs):
+        nonlocal dump_call_count
+        dump_call_count += 1
+
+        if dump_call_count == 2:
+            raise OSError(
+                "simulated metadata write failure"
+            )
+
+        return real_json_dump(*args, **kwargs)
+
+    monkeypatch.setattr(
+        data_io_module.json,
+        "dump",
+        fail_on_metadata_dump,
+    )
+
+    with pytest.raises(
+        OSError,
+        match="simulated metadata write failure",
+    ):
+        save_raw_data(
+            raw_data=raw_data,
+            endpoint=TEST_ENDPOINT,
+            symbol="BTCUSDT",
+            interval="1d",
+            start="2019-01-01",
+            end="2026-01-01",
+            output_dir=tmp_path,
+        )
+
+    assert dump_call_count == 2
+    assert not data_path.exists()
+    assert not metadata_path.exists()
+
+
+def test_save_raw_data_cleans_up_when_raw_write_fails(
+    tmp_path,
+    monkeypatch,
+):
+    raw_data = [
+        [1704067200000, "100.0"],
+        [1704153600000, "110.0"],
+    ]
+
+    data_path = (
+        tmp_path
+        / "btcusdt_1d_2019-01-01_2026-01-01.json"
+    )
+    metadata_path = data_path.with_suffix(
+        ".metadata.json"
+    )
+
+    def fail_on_raw_dump(*args, **kwargs):
+        raise OSError(
+            "simulated raw write failure"
+        )
+
+    monkeypatch.setattr(
+        data_io_module.json,
+        "dump",
+        fail_on_raw_dump,
+    )
+
+    with pytest.raises(
+        OSError,
+        match="simulated raw write failure",
+    ):
+        save_raw_data(
+            raw_data=raw_data,
+            endpoint=TEST_ENDPOINT,
+            symbol="BTCUSDT",
+            interval="1d",
+            start="2019-01-01",
+            end="2026-01-01",
+            output_dir=tmp_path,
+        )
+
+    assert not data_path.exists()
+    assert not metadata_path.exists()
 
 
 def test_save_raw_data_rejects_empty_data_before_writing(tmp_path):
