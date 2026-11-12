@@ -70,7 +70,7 @@ def test_plot_test_volatility_transforms_variance_to_percent():
     ]
 
     assert plotted_labels == [
-        "Realized volatility proxy",
+        "Absolute daily return (variance proxy)",
         "Persistence",
         "GARCH(1,1)",
     ]

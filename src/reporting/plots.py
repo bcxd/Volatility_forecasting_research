@@ -40,7 +40,7 @@ def plot_test_volatility(
     axis.plot(
         volatility_percent.index,
         volatility_percent["variance_proxy"],
-        label="Realized volatility proxy",
+        label="Absolute daily return (variance proxy)",
         color="black",
         linewidth=1.0,
         alpha=0.45,
