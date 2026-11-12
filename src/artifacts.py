@@ -1,6 +1,7 @@
 """Build and persist immutable experiment run artifacts."""
 
 import json
+import platform
 import shutil
 import subprocess
 from collections.abc import Mapping
@@ -74,6 +75,7 @@ def build_run_metadata(
     selected_ewma_name: str,
     selected_ewma_lambda: float,
     package_versions: Mapping[str, str],
+    runtime_environment: Mapping[str, str],
 ) -> dict[str, Any]:
     """Build JSON-safe provenance metadata for one experiment run."""
     if (
@@ -158,6 +160,7 @@ def build_run_metadata(
             ),
         },
         "environment": {
+            **dict(runtime_environment),
             "package_versions": dict(
                 package_versions
             ),
@@ -319,6 +322,21 @@ def collect_package_versions(
     return versions
 
 
+def collect_runtime_environment() -> dict[str, str]:
+    """Return Python, operating-system, and architecture metadata."""
+    return {
+        "python_version": platform.python_version(),
+        "python_implementation": (
+            platform.python_implementation()
+        ),
+        "operating_system": platform.system(),
+        "operating_system_release": (
+            platform.release()
+        ),
+        "architecture": platform.machine(),
+    }
+
+
 def create_run_bundle(
     *,
     repository_path: Path,
@@ -345,6 +363,9 @@ def create_run_bundle(
     package_versions = (
         collect_package_versions()
     )
+    runtime_environment = (
+        collect_runtime_environment()
+    )
 
     run_id = build_run_id(
         created_at=created_at,
@@ -369,6 +390,7 @@ def create_run_bundle(
             selected_ewma_lambda
         ),
         package_versions=package_versions,
+        runtime_environment=runtime_environment,
     )
 
     final_directory = (

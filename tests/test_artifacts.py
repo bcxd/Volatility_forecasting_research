@@ -12,6 +12,7 @@ from src.artifacts import (
     build_run_metadata,
     collect_git_state,
     collect_package_versions,
+    collect_runtime_environment,
     create_run_bundle,
     create_run_directory,
     save_dataframe_csv,
@@ -302,6 +303,13 @@ def test_build_run_metadata_records_provenance(
         "pandas": "2.3.0",
         "scipy": "1.16.0",
     }
+    runtime_environment = {
+        "python_version": "3.14.0",
+        "python_implementation": "CPython",
+        "operating_system": "Windows",
+        "operating_system_release": "11",
+        "architecture": "AMD64",
+    }
 
     metadata = build_run_metadata(
         run_id="20261101T123000Z_abcdef1",
@@ -313,6 +321,7 @@ def test_build_run_metadata_records_provenance(
         selected_ewma_name="ewma_lambda_0.94",
         selected_ewma_lambda=0.94,
         package_versions=package_versions,
+        runtime_environment=runtime_environment,
     )
 
     assert metadata["run_id"] == (
@@ -364,6 +373,7 @@ def test_build_run_metadata_records_provenance(
     }
 
     assert metadata["environment"] == {
+        **runtime_environment,
         "package_versions": package_versions,
     }
 
@@ -500,6 +510,58 @@ def test_collect_package_versions_uses_runtime_defaults(
     ]
 
 
+def test_collect_runtime_environment_uses_platform_metadata(
+    monkeypatch,
+):
+    python_version_mock = Mock(return_value="3.14.0")
+    implementation_mock = Mock(return_value="CPython")
+    system_mock = Mock(return_value="Windows")
+    release_mock = Mock(return_value="11")
+    machine_mock = Mock(return_value="AMD64")
+
+    monkeypatch.setattr(
+        artifacts_module.platform,
+        "python_version",
+        python_version_mock,
+    )
+    monkeypatch.setattr(
+        artifacts_module.platform,
+        "python_implementation",
+        implementation_mock,
+    )
+    monkeypatch.setattr(
+        artifacts_module.platform,
+        "system",
+        system_mock,
+    )
+    monkeypatch.setattr(
+        artifacts_module.platform,
+        "release",
+        release_mock,
+    )
+    monkeypatch.setattr(
+        artifacts_module.platform,
+        "machine",
+        machine_mock,
+    )
+
+    environment = collect_runtime_environment()
+
+    assert environment == {
+        "python_version": "3.14.0",
+        "python_implementation": "CPython",
+        "operating_system": "Windows",
+        "operating_system_release": "11",
+        "architecture": "AMD64",
+    }
+
+    python_version_mock.assert_called_once_with()
+    implementation_mock.assert_called_once_with()
+    system_mock.assert_called_once_with()
+    release_mock.assert_called_once_with()
+    machine_mock.assert_called_once_with()
+
+
 def test_create_run_bundle_writes_versioned_artifacts(
     monkeypatch,
     tmp_path,
@@ -540,6 +602,16 @@ def test_create_run_bundle_writes_versioned_artifacts(
             "pandas": "2.3.1",
         }
     )
+    runtime_environment = {
+        "python_version": "3.14.0",
+        "python_implementation": "CPython",
+        "operating_system": "Windows",
+        "operating_system_release": "11",
+        "architecture": "AMD64",
+    }
+    runtime_mock = Mock(
+        return_value=runtime_environment
+    )
 
     monkeypatch.setattr(
         artifacts_module,
@@ -550,6 +622,11 @@ def test_create_run_bundle_writes_versioned_artifacts(
         artifacts_module,
         "collect_package_versions",
         package_mock,
+    )
+    monkeypatch.setattr(
+        artifacts_module,
+        "collect_runtime_environment",
+        runtime_mock,
     )
 
     run_directory = create_run_bundle(
@@ -601,6 +678,7 @@ def test_create_run_bundle_writes_versioned_artifacts(
 
     git_mock.assert_called_once_with(tmp_path)
     package_mock.assert_called_once_with()
+    runtime_mock.assert_called_once_with()
 
     with (
         run_directory / "metadata.json"
@@ -616,6 +694,10 @@ def test_create_run_bundle_writes_versioned_artifacts(
     assert metadata["source_snapshot"][
         "sha256"
     ] == "snapshot-checksum"
+    assert metadata["environment"] == {
+        **runtime_environment,
+        "package_versions": package_mock.return_value,
+    }
 
 
 def test_create_run_bundle_cleans_up_partial_run(
@@ -657,6 +739,11 @@ def test_create_run_bundle_cleans_up_partial_run(
     monkeypatch.setattr(
         artifacts_module,
         "collect_package_versions",
+        Mock(return_value={}),
+    )
+    monkeypatch.setattr(
+        artifacts_module,
+        "collect_runtime_environment",
         Mock(return_value={}),
     )
     monkeypatch.setattr(
