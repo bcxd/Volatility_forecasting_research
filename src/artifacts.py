@@ -1,6 +1,7 @@
 """Build and persist immutable experiment run artifacts."""
 
 import json
+import shutil
 import subprocess
 from collections.abc import Mapping
 from datetime import datetime, timezone
@@ -387,25 +388,32 @@ def create_run_bundle(
         )
     )
 
-    save_run_artifacts(
-        incomplete_directory,
-        metadata=metadata,
-        validation_targets=validation_targets,
-        validation_forecasts=(
-            validation_forecasts
-        ),
-        validation_losses=validation_losses,
-        validation_metrics=validation_metrics,
-        test_targets=test_targets,
-        test_forecasts=test_forecasts,
-        test_losses=test_losses,
-        test_metrics=test_metrics,
-        garch_refit_log=garch_refit_log,
-        dm_results=dm_results,
-    )
+    try:
+        save_run_artifacts(
+            incomplete_directory,
+            metadata=metadata,
+            validation_targets=validation_targets,
+            validation_forecasts=(
+                validation_forecasts
+            ),
+            validation_losses=validation_losses,
+            validation_metrics=validation_metrics,
+            test_targets=test_targets,
+            test_forecasts=test_forecasts,
+            test_losses=test_losses,
+            test_metrics=test_metrics,
+            garch_refit_log=garch_refit_log,
+            dm_results=dm_results,
+        )
 
-    incomplete_directory.rename(
-        final_directory
-    )
+        incomplete_directory.rename(
+            final_directory
+        )
+    except Exception:
+        shutil.rmtree(
+            incomplete_directory,
+            ignore_errors=True,
+        )
+        raise
 
     return final_directory

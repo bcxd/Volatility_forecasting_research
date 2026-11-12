@@ -618,7 +618,7 @@ def test_create_run_bundle_writes_versioned_artifacts(
     ] == "snapshot-checksum"
 
 
-def test_create_run_bundle_does_not_publish_partial_run(
+def test_create_run_bundle_cleans_up_partial_run(
     monkeypatch,
     tmp_path,
 ):
@@ -707,4 +707,4 @@ def test_create_run_bundle_does_not_publish_partial_run(
     )
 
     assert not final_directory.exists()
-    assert incomplete_directory.is_dir()
+    assert not incomplete_directory.exists()

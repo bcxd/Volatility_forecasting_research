@@ -224,7 +224,7 @@ def test_generate_report_refuses_existing_directory(
         )
 
 
-def test_generate_report_does_not_publish_partial_bundle(
+def test_generate_report_cleans_up_partial_bundle(
     monkeypatch,
     tmp_path,
 ):
@@ -252,9 +252,9 @@ def test_generate_report_does_not_publish_partial_bundle(
         )
 
     assert not (output_root / "run_001").exists()
-    assert (
+    assert not (
         output_root / ".run_001.incomplete"
-    ).is_dir()
+    ).exists()
 
 
 def test_generate_report_requires_source_run_directory(

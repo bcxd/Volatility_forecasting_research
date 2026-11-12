@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shutil
 from importlib.metadata import version as package_version
 from pathlib import Path
 
@@ -76,97 +77,104 @@ def generate_report(
         exist_ok=False,
     )
 
-    metrics = load_test_metrics(run_directory)
-    dm_results = load_dm_results(run_directory)
-    forecast_panel = load_test_forecast_panel(
-        run_directory
-    )
-    daily_losses = load_test_losses(run_directory)
-
-    metric_summary = build_metric_summary(metrics)
-    dm_summary = build_dm_summary(dm_results)
-    cumulative_qlike = (
-        build_cumulative_qlike_differences(
-            daily_losses,
-            benchmark_name=benchmark_name,
+    try:
+        metrics = load_test_metrics(run_directory)
+        dm_results = load_dm_results(run_directory)
+        forecast_panel = load_test_forecast_panel(
+            run_directory
         )
-    )
+        daily_losses = load_test_losses(run_directory)
 
-    metric_summary.to_csv(
-        incomplete_directory / "metric_summary.csv"
-    )
-    dm_summary.to_csv(
-        incomplete_directory / "dm_summary.csv",
-        index=False,
-    )
-    cumulative_qlike.to_csv(
-        incomplete_directory / "cumulative_qlike.csv"
-    )
+        metric_summary = build_metric_summary(metrics)
+        dm_summary = build_dm_summary(dm_results)
+        cumulative_qlike = (
+            build_cumulative_qlike_differences(
+                daily_losses,
+                benchmark_name=benchmark_name,
+            )
+        )
 
-    volatility_figure, _ = plot_test_volatility(
-        forecast_panel
-    )
-    volatility_figure.savefig(
-        incomplete_directory / "volatility_forecasts.png",
-        dpi=160,
-    )
+        metric_summary.to_csv(
+            incomplete_directory / "metric_summary.csv"
+        )
+        dm_summary.to_csv(
+            incomplete_directory / "dm_summary.csv",
+            index=False,
+        )
+        cumulative_qlike.to_csv(
+            incomplete_directory / "cumulative_qlike.csv"
+        )
 
-    plot_columns = [
-        model_name
-        for model_name in cumulative_qlike.columns
-        if model_name != "persistence"
-    ]
-    selected_plot_columns = (
-        plot_columns
-        or list(cumulative_qlike.columns)
-    )
-    cumulative_plot_data = cumulative_qlike.loc[
-        :,
-        selected_plot_columns,
-    ]
+        volatility_figure, _ = plot_test_volatility(
+            forecast_panel
+        )
+        volatility_figure.savefig(
+            incomplete_directory / "volatility_forecasts.png",
+            dpi=160,
+        )
 
-    report_metadata = {
-        "source_run_id": report_id,
-        "benchmark_name": benchmark_name,
-        "cumulative_plot_models": (
-            selected_plot_columns
-        ),
-        "cumulative_plot_excluded_models": [
+        plot_columns = [
             model_name
             for model_name in cumulative_qlike.columns
-            if model_name not in selected_plot_columns
-        ],
-        "matplotlib_version": package_version(
-            "matplotlib"
-        ),
-    }
-    metadata_path = (
-        incomplete_directory / "report_metadata.json"
-    )
-    with metadata_path.open(
-        mode="x",
-        encoding="utf-8",
-        newline="\n",
-    ) as metadata_file:
-        json.dump(
-            report_metadata,
-            metadata_file,
-            indent=2,
-            sort_keys=True,
-            allow_nan=False,
+            if model_name != "persistence"
+        ]
+        selected_plot_columns = (
+            plot_columns
+            or list(cumulative_qlike.columns)
         )
-        metadata_file.write("\n")
+        cumulative_plot_data = cumulative_qlike.loc[
+            :,
+            selected_plot_columns,
+        ]
 
-    cumulative_figure, _ = plot_cumulative_qlike(
-        cumulative_plot_data,
-        benchmark_name=benchmark_name,
-    )
-    cumulative_figure.savefig(
-        incomplete_directory / "cumulative_qlike.png",
-        dpi=160,
-    )
+        report_metadata = {
+            "source_run_id": report_id,
+            "benchmark_name": benchmark_name,
+            "cumulative_plot_models": (
+                selected_plot_columns
+            ),
+            "cumulative_plot_excluded_models": [
+                model_name
+                for model_name in cumulative_qlike.columns
+                if model_name not in selected_plot_columns
+            ],
+            "matplotlib_version": package_version(
+                "matplotlib"
+            ),
+        }
+        metadata_path = (
+            incomplete_directory / "report_metadata.json"
+        )
+        with metadata_path.open(
+            mode="x",
+            encoding="utf-8",
+            newline="\n",
+        ) as metadata_file:
+            json.dump(
+                report_metadata,
+                metadata_file,
+                indent=2,
+                sort_keys=True,
+                allow_nan=False,
+            )
+            metadata_file.write("\n")
 
-    incomplete_directory.rename(final_directory)
+        cumulative_figure, _ = plot_cumulative_qlike(
+            cumulative_plot_data,
+            benchmark_name=benchmark_name,
+        )
+        cumulative_figure.savefig(
+            incomplete_directory / "cumulative_qlike.png",
+            dpi=160,
+        )
+
+        incomplete_directory.rename(final_directory)
+    except Exception:
+        shutil.rmtree(
+            incomplete_directory,
+            ignore_errors=True,
+        )
+        raise
 
     return final_directory
 
