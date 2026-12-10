@@ -166,10 +166,14 @@ protocol before inspecting its outcomes.
 
 ## Reproduction
 
-From the repository root, rebuild the report without refitting models:
+Follow the [Quick Start](../README.md#quick-start) from the repository root
+to create a saved run. Copy the folder name printed by the pipeline after
+`Run artifacts saved to:` and use it as `<run_id>` below. This rebuilds the
+report without refitting the models.
 
 ~~~powershell
-python -m src.generate_report --run-directory results/runs/20261106T121313Z_6782d4c
+$runId = "<run_id>"
+python -m src.generate_report --run-directory "results/runs/$runId"
 ~~~
 
 The source run and generated report directories are intentionally excluded
