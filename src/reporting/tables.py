@@ -88,11 +88,11 @@ def build_dm_summary(
     ]
 
 
-def build_cumulative_qlike_differences(
+def build_daily_qlike_differences(
     daily_losses: pd.DataFrame,
     benchmark_name: str,
 ) -> pd.DataFrame:
-    """Accumulate model-minus-benchmark daily QLIKE differences."""
+    """Model-minus-benchmark daily QLIKE differences."""
     qlike_by_model = daily_losses[
         "QLIKE"
     ].unstack(
@@ -126,4 +126,15 @@ def build_cumulative_qlike_differences(
         axis="index",
     )
 
+    return daily_differences
+
+def build_cumulative_qlike_differences(
+    daily_losses: pd.DataFrame,
+    benchmark_name: str,
+) -> pd.DataFrame:
+    """Accumulate model-minus-benchmark daily QLIKE differences."""
+    daily_differences = build_daily_qlike_differences(
+        daily_losses,
+        benchmark_name=benchmark_name,
+    )
     return daily_differences.cumsum()

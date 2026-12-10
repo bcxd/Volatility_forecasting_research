@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
+import src.reporting.tables as reporting_tables
 from src.reporting import (
     build_cumulative_qlike_differences,
     build_dm_summary,
@@ -105,6 +106,21 @@ def _valid_dm_results():
             "familywise_alpha": [0.05],
             "reject_holm": [False],
         }
+    )
+
+
+def test_build_daily_qlike_differences_uses_model_minus_benchmark():
+    losses = _valid_test_losses()
+
+    daily = reporting_tables.build_daily_qlike_differences(
+        losses,
+        benchmark_name="garch_1_1",
+    )
+
+    assert daily.columns.tolist() == ["ewma_lambda_0.97"]
+    np.testing.assert_allclose(
+        daily["ewma_lambda_0.97"],
+        [-0.1, -0.1],
     )
 
 

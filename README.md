@@ -68,6 +68,25 @@ figure compares the candidate models with `historical_variance` and omits
 `persistence` from the plot only because its extreme QLIKE scale would hide
 the candidate-model paths. Use `--benchmark` to select another benchmark.
 
+## Exploratory diagnostics notebook
+
+The [exploratory notebook](notebooks/exploratory.ipynb) shows when EWMA and
+GARCH gained over expanding historical variance and how their QLIKE gap
+changed when scored against five-minute realized variance. The
+[results](docs/results.md) summarize both diagnostics.
+
+1. Create a saved run using the Quick Start commands above.
+2. Install the notebook kernel in the same environment with `python -m pip install ipykernel`
+   and select that environment in your notebook editor.
+3. Open the notebook from the repository root or the `notebooks/`
+   directory. Set `run_id` in the setup cell to the folder name printed
+   by the pipeline after `Run artifacts saved to:`, then run all cells
+   from a fresh kernel.
+
+The notebook loads forecasts from the selected run and downloads
+five-minute BTCUSDT candles from Binance for the 2025 diagnostic.
+It checks UTC alignment before scoring the 365 saved forecast dates.
+
 ## Data snapshots
 
 Fetching data and running the experiment are separate commands. A normal

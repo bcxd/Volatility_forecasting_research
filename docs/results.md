@@ -98,6 +98,56 @@ pre-specified tests did not establish significance relative to persistence.
 The appropriate conclusion is therefore narrower than saying that either
 candidate dominates every benchmark.
 
+## Where EWMA and GARCH gained over historical variance
+
+In an exploratory breakdown of the 365 test days, squared daily returns
+were below the expanding historical variance forecast on 323 days.
+Within that group, the daily QLIKE gaps (model minus benchmark) summed to
+-213.77 for EWMA and -120.97 for GARCH, favoring both models in aggregate.
+
+On the remaining 42 days, when squared daily returns met or exceeded the
+benchmark forecast, the gaps summed to +90.39 for EWMA and +24.75 for
+GARCH. These days partially offset the gains from the first group, leaving
+full-year gaps of -123.38 for EWMA and -96.22 for GARCH. The groups are
+defined using returns observed after each forecast. See the
+[exploratory notebook](../notebooks/exploratory.ipynb) for the calculation.
+
+## Exploratory sensitivity to the variance proxy
+
+The same 365 BTCUSDT forecasts were evaluated using squared daily returns
+and realized variance formed by summing squared five-minute log returns
+within each UTC day. For each proxy, a two-sided Diebold–Mariano test
+compared the mean QLIKE of EWMA(0.97) and GARCH(1,1), using Newey–West HAC
+with bandwidth 5. A positive gap favors GARCH.
+
+| Variance proxy | Mean QLIKE gap (EWMA minus GARCH) | DM statistic | Raw p-value |
+|---|---:|---:|---:|
+| Squared daily return | -0.074412 | -1.4095 | 0.1587 |
+| Five-minute realized variance | +0.016627 | +0.2505 | 0.8022 |
+
+**Within-proxy comparison: do the models have equal expected QLIKE when
+scored against five-minute realized variance?** The sample mean gap was
++0.016627, so GARCH had slightly lower mean QLIKE in 2025. The raw
+p-value of **0.8022** provides little evidence of a difference in
+expected QLIKE under this proxy. The daily-proxy comparison in the
+main test family had a Holm-adjusted p-value of 0.248142.
+
+**Paired comparison: does switching the proxy change the expected
+QLIKE gap between the models?** On each UTC date, we subtracted the
+gap under squared daily returns from the gap under five-minute realized
+variance. A two-sided Newey–West HAC test of whether the mean of these
+365 paired changes was zero used bandwidth 5. The mean change was
++0.091038 QLIKE points (HAC statistic 2.2110, raw p-value **0.0270**).
+At the nominal 5% level, this exploratory comparison provides evidence
+that switching proxies shifted the gap in favor of GARCH. This is
+evidence about the shift in the gap, not about which model has lower
+expected QLIKE under the intraday proxy.
+
+Omitting October 10 as a sensitivity check changed the intraday mean gap
+from +0.016627 to -0.040638. The table uses all 365 days. See the
+[exploratory notebook](../notebooks/exploratory.ipynb) for the daily loss
+comparison and day-boundary checks.
+
 ## Numerical diagnostics and limitations
 
 All 106 scheduled GARCH fits completed successfully: 53 in validation and 53
